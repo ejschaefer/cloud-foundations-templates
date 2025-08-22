@@ -18,26 +18,32 @@ Parameters:
   pManagementAccountId:
     Description: AWS Account hosting your AWS Control Tower instance
     Type: String
-    AllowedPattern: '[0-9]+'
+    AllowedPattern: "[0-9]+"
   pAWSAdministratorAccessRole:
     Description: The IAM Identity Center managed IAM Role you use to access the AWS Control Tower dashboard
     Type: String
+
+Conditions:
+  IsUSEast1: !Equals [!Ref "AWS::Region", "us-east-1"]
 
 Resources:
   rAWSControlTowerBlueprintAccess:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: 'AWSControlTowerBlueprintAccess'
+      RoleName: "AWSControlTowerBlueprintAccess"
       AssumeRolePolicyDocument:
         Version: 2012-10-17
         Statement:
           - Effect: Allow
             Principal:
               AWS:
-                - !Sub 'arn:aws:iam::${pManagementAccountId}:role/service-role/AWSControlTowerAdmin'
-                - !Sub 'arn:aws:iam::${pManagementAccountId}:role/aws-reserved/sso.amazonaws.com/${pAWSAdministratorAccessRole}'
+                - !Sub "arn:aws:iam::${pManagementAccountId}:role/service-role/AWSControlTowerAdmin"
+                - !If
+                  - IsUSEast1
+                  - !Sub "arn:aws:iam::${pManagementAccountId}:role/aws-reserved/sso.amazonaws.com/${pAWSAdministratorAccessRole}"
+                  - !Sub "arn:aws:iam::${pManagementAccountId}:role/aws-reserved/sso.amazonaws.com/${AWS::Region}/${pAWSAdministratorAccessRole}"
             Action:
-              - 'sts:AssumeRole'
+              - "sts:AssumeRole"
       Path: /
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
